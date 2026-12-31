@@ -195,18 +195,23 @@ private fun MealCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
                     Checkbox(
                         checked = meal.isCompleted,
                         onCheckedChange = { onToggle() }
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
                             text = "${meal.slot.arabicLabel} • ${meal.slot.defaultTime}",
                             style = MaterialTheme.typography.labelMedium,
@@ -225,7 +230,8 @@ private fun MealCard(
                     text = "${meal.calories} سعرة",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 6.dp)
                 )
             }
 
@@ -291,8 +297,10 @@ private fun AddCustomMealDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("اسم الوجبة") },
-                    singleLine = true,
+                    label = { Text("وصف الوجبة") },
+                    singleLine = false,
+                    minLines = 2,
+                    maxLines = 5,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(

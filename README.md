@@ -13,7 +13,7 @@
 
 ## تثبيت ملف APK على هاتف أندرويد
 1. حمّل أحدث نسخة مباشرة على هاتفك:
-   - **الإصدار v1.2.0 (ضعفني + الأيقونة الجديدة + الثيمات):** [daafni-v1.2.0.apk](https://github.com/Mahmood-Shaker/seha-fit-android/raw/main/releases/daafni-v1.2.0.apk)
+   - **الإصدار v1.2.1 (ضعفني + تحسين حجم وصف الوجبة + الثيمات):** [daafni-v1.2.1.apk](https://github.com/Mahmood-Shaker/seha-fit-android/raw/main/releases/daafni-v1.2.1.apk)
 2. افتح الملف وثبّته مباشرة فوق النسخة السابقة (ستُحفظ بياناتك ومفتاح الـ API تلقائياً).
 
 ## البناء من المصدر

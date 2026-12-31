@@ -480,8 +480,11 @@ fun AiMealScannerScreen(
                         OutlinedTextField(
                             value = editableName,
                             onValueChange = { editableName = it },
-                            label = { Text("اسم الوجبة (قابل للتعديل)") },
-                            singleLine = true,
+                            label = { Text("وصف الوجبة (قابل للتعديل)") },
+                            singleLine = false,
+                            minLines = 2,
+                            maxLines = 6,
+                            textStyle = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -564,7 +567,8 @@ fun AiMealScannerScreen(
                             scaled.items.forEach { item ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Top
                                 ) {
                                     Text(
                                         text = if (item.portion.isNotBlank()) "${item.name} (${item.portion})" else item.name,
@@ -584,11 +588,14 @@ fun AiMealScannerScreen(
                         // Health Tip
                         if (scaled.healthTip.isNotBlank()) {
                             Card(
+                                modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
@@ -601,7 +608,8 @@ fun AiMealScannerScreen(
                                     Text(
                                         text = scaled.healthTip,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
