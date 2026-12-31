@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.LocalDrink
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Refresh
@@ -58,6 +59,7 @@ fun DashboardScreen(
     onAddSteps: (Int) -> Unit,
     onCompleteMeal: (Int, String) -> Unit,
     onOpenDietTab: () -> Unit,
+    onOpenCameraTab: () -> Unit,
     onOpenBurnTab: () -> Unit,
     onResetToday: () -> Unit
 ) {
@@ -271,7 +273,7 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(Icons.Rounded.DirectionsWalk, contentDescription = null, tint = BurnColor, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Rounded.DirectionsWalk, contentDescription = null, tint = BurnColor, modifier = Modifier.size(18.dp))
                             Text("الخطوات", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         }
                         Text(
@@ -301,8 +303,50 @@ fun DashboardScreen(
             }
         }
 
+        // AI Camera Quick Launch Card
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(
+                                imageVector = Icons.Rounded.CameraAlt,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "حساب السعرات بالكاميرا (AI)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                        Text(
+                            text = "صوّر وجبتك لحساب السعرات والماكروز فوراً وإضافتها ليومك",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                        )
+                    }
+                    Button(onClick = onOpenCameraTab) {
+                        Text("صوّر الآن")
+                    }
+                }
+            }
+        }
+
         // Next Planned Meal Shortcut Card
         item {
+            val activeDay = uiState.activeDayPlan
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -322,13 +366,13 @@ fun DashboardScreen(
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = "الوجبة القادمة (${uiState.activeDayPlan?.dayName.orEmpty()})",
+                            text = "الوجبة القادمة (${activeDay?.dayName.orEmpty()})",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
-                    if (nextMeal != null && uiState.activeDayPlan != null) {
+                    if (nextMeal != null && activeDay != null) {
                         Text(
                             text = "${nextMeal.slot.arabicLabel}: ${nextMeal.name}",
                             style = MaterialTheme.typography.bodyMedium,
@@ -342,7 +386,7 @@ fun DashboardScreen(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { onCompleteMeal(uiState.activeDayPlan.dayIndex, nextMeal.id) }
+                                onClick = { onCompleteMeal(activeDay.dayIndex, nextMeal.id) }
                             ) {
                                 Text("تم تناولها")
                             }

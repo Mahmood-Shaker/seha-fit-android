@@ -98,7 +98,8 @@ data class SehaFitState(
     val waterMl: Int = 1250,
     val steps: Int = 5400,
     val workouts: List<WorkoutLog> = emptyList(),
-    val weightHistory: List<WeightEntry> = emptyList()
+    val weightHistory: List<WeightEntry> = emptyList(),
+    val geminiApiKey: String = ""
 )
 
 data class NutritionTargets(
@@ -111,3 +112,36 @@ data class NutritionTargets(
     val bmi: Double,
     val bmiCategory: String
 )
+
+@Serializable
+data class AnalyzedFoodItem(
+    val name: String,
+    val portion: String = "",
+    val calories: Int = 0
+)
+
+@Serializable
+data class MealAnalysisResult(
+    val isFood: Boolean = true,
+    val mealName: String,
+    val estimatedWeightGrams: Int = 0,
+    val calories: Int,
+    val proteinGrams: Int = 0,
+    val carbsGrams: Int = 0,
+    val fatGrams: Int = 0,
+    val confidence: String = "متوسطة",
+    val healthTip: String = "",
+    val items: List<AnalyzedFoodItem> = emptyList()
+) {
+    fun scaled(multiplier: Double): MealAnalysisResult {
+        val factor = multiplier.coerceIn(0.25, 3.0)
+        return copy(
+            estimatedWeightGrams = (estimatedWeightGrams * factor).toInt(),
+            calories = (calories * factor).toInt().coerceAtLeast(1),
+            proteinGrams = (proteinGrams * factor).toInt().coerceAtLeast(0),
+            carbsGrams = (carbsGrams * factor).toInt().coerceAtLeast(0),
+            fatGrams = (fatGrams * factor).toInt().coerceAtLeast(0),
+            items = items.map { it.copy(calories = (it.calories * factor).toInt().coerceAtLeast(0)) }
+        )
+    }
+}

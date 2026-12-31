@@ -1,22 +1,29 @@
 package com.sehafit.app.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.sehafit.app.data.AiMealAnalyzer
 import com.sehafit.app.data.FileSehaFitStorage
+import com.sehafit.app.data.MealAnalysisOutcome
 import com.sehafit.app.data.SehaFitRepository
 import com.sehafit.app.domain.NutritionCalculator
 import com.sehafit.app.model.ActivityOption
 import com.sehafit.app.model.DayMealPlan
+import com.sehafit.app.model.MealAnalysisResult
 import com.sehafit.app.model.MealSlot
 import com.sehafit.app.model.NutritionTargets
 import com.sehafit.app.model.SehaFitState
 import com.sehafit.app.model.UserProfile
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.io.File
 
 data class SehaFitUiState(
@@ -35,6 +42,13 @@ data class SehaFitUiState(
     val activityOptions: List<ActivityOption>
 )
 
+data class AiScannerUiState(
+    val previewBitmap: Bitmap? = null,
+    val isAnalyzing: Boolean = false,
+    val result: MealAnalysisResult? = null,
+    val errorMessage: String? = null
+)
+
 class SehaFitViewModel(
     private val repository: SehaFitRepository
 ) : ViewModel() {
@@ -48,6 +62,11 @@ class SehaFitViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = buildUiState(repository.state.value)
         )
+
+    private val _aiScannerState = MutableStateFlow(AiScannerUiState())
+    val aiScannerState: StateFlow<AiScannerUiState> = _aiScannerState.asStateFlow()
+
+    private var lastPhotoBytes: ByteArray? = null
 
     private fun buildUiState(current: SehaFitState): SehaFitUiState {
         val targets = NutritionCalculator.calculateTargets(current.profile)
@@ -104,6 +123,56 @@ class SehaFitViewModel(
     fun updateProfile(profile: UserProfile, regenerateMeals: Boolean) = repository.updateProfile(profile, regenerateMeals)
     fun logWeight(weightKg: Double, label: String = "اليوم") = repository.logWeight(weightKg, label)
     fun resetTodayCounters() = repository.resetTodayCounters()
+
+    fun saveGeminiApiKey(apiKey: String) {
+        repository.updateGeminiApiKey(apiKey)
+        // If user already picked a photo before entering the key, retry analysis automatically
+        val pendingBytes = lastPhotoBytes
+        if (pendingBytes != null && apiKey.isNotBlank() && _aiScannerState.value.result == null) {
+            analyzeMealPhoto(_aiScannerState.value.previewBitmap, pendingBytes)
+        }
+    }
+
+    fun analyzeMealPhoto(previewBitmap: Bitmap?, jpegBytes: ByteArray) {
+        lastPhotoBytes = jpegBytes
+        val apiKey = repository.state.value.geminiApiKey
+        _aiScannerState.value = AiScannerUiState(
+            previewBitmap = previewBitmap,
+            isAnalyzing = true,
+            result = null,
+            errorMessage = null
+        )
+        viewModelScope.launch {
+            when (val outcome = AiMealAnalyzer.analyzeMealPhoto(jpegBytes, apiKey)) {
+                is MealAnalysisOutcome.Success -> {
+                    _aiScannerState.value = AiScannerUiState(
+                        previewBitmap = previewBitmap,
+                        isAnalyzing = false,
+                        result = outcome.result,
+                        errorMessage = null
+                    )
+                }
+                is MealAnalysisOutcome.Error -> {
+                    _aiScannerState.value = AiScannerUiState(
+                        previewBitmap = previewBitmap,
+                        isAnalyzing = false,
+                        result = null,
+                        errorMessage = outcome.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun retryLastAnalysis() {
+        val bytes = lastPhotoBytes ?: return
+        analyzeMealPhoto(_aiScannerState.value.previewBitmap, bytes)
+    }
+
+    fun clearAiScanner() {
+        lastPhotoBytes = null
+        _aiScannerState.value = AiScannerUiState()
+    }
 
     companion object {
         fun factory(context: Context): ViewModelProvider.Factory = object : ViewModelProvider.Factory {

@@ -216,6 +216,12 @@ class SehaFitRepository(
         }
     }
 
+    fun updateGeminiApiKey(apiKey: String) {
+        mutate { current ->
+            current.copy(geminiApiKey = apiKey.trim())
+        }
+    }
+
     fun resetTodayCounters() {
         mutate { current ->
             val resetPlan = current.weeklyPlan.map { day ->

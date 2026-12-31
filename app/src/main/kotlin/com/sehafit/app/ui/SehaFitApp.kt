@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Person
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sehafit.app.ui.screens.AiMealScannerScreen
 import com.sehafit.app.ui.screens.CalorieBurnScreen
 import com.sehafit.app.ui.screens.DashboardScreen
 import com.sehafit.app.ui.screens.DietPlanScreen
@@ -33,6 +35,7 @@ import com.sehafit.app.ui.screens.ProfileProgressScreen
 private enum class SehaTab(val label: String, val icon: ImageVector) {
     HOME("اليوم", Icons.Rounded.Home),
     DIET("الحمية", Icons.Rounded.RestaurantMenu),
+    CAMERA("الكاميرا", Icons.Rounded.CameraAlt),
     BURN("الحرق", Icons.Rounded.LocalFireDepartment),
     PROFILE("ملفي", Icons.Rounded.Person)
 }
@@ -40,6 +43,7 @@ private enum class SehaTab(val label: String, val icon: ImageVector) {
 @Composable
 fun SehaFitApp(viewModel: SehaFitViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiScannerState by viewModel.aiScannerState.collectAsStateWithLifecycle()
     var activeTab by rememberSaveable { mutableStateOf(SehaTab.HOME) }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -70,6 +74,7 @@ fun SehaFitApp(viewModel: SehaFitViewModel) {
                         onAddSteps = viewModel::addSteps,
                         onCompleteMeal = viewModel::toggleMealCompleted,
                         onOpenDietTab = { activeTab = SehaTab.DIET },
+                        onOpenCameraTab = { activeTab = SehaTab.CAMERA },
                         onOpenBurnTab = { activeTab = SehaTab.BURN },
                         onResetToday = viewModel::resetTodayCounters
                     )
@@ -79,7 +84,18 @@ fun SehaFitApp(viewModel: SehaFitViewModel) {
                         onToggleMeal = viewModel::toggleMealCompleted,
                         onSwapMeal = viewModel::swapMealAlternative,
                         onAddCustomMeal = viewModel::addCustomMeal,
-                        onDeleteMeal = viewModel::deleteMeal
+                        onDeleteMeal = viewModel::deleteMeal,
+                        onOpenCameraTab = { activeTab = SehaTab.CAMERA }
+                    )
+                    SehaTab.CAMERA -> AiMealScannerScreen(
+                        uiState = uiState,
+                        scannerState = aiScannerState,
+                        onPhotoReady = viewModel::analyzeMealPhoto,
+                        onRetryAnalysis = viewModel::retryLastAnalysis,
+                        onClearScanner = viewModel::clearAiScanner,
+                        onSaveApiKey = viewModel::saveGeminiApiKey,
+                        onAddAnalyzedMeal = viewModel::addCustomMeal,
+                        onOpenDashboard = { activeTab = SehaTab.HOME }
                     )
                     SehaTab.BURN -> CalorieBurnScreen(
                         uiState = uiState,

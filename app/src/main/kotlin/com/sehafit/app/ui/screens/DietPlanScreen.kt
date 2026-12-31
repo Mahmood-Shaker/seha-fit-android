@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
@@ -22,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,7 +54,8 @@ fun DietPlanScreen(
     onToggleMeal: (Int, String) -> Unit,
     onSwapMeal: (Int, String) -> Unit,
     onAddCustomMeal: (Int, MealSlot, String, Int, Int, Int, Int) -> Unit,
-    onDeleteMeal: (Int, String) -> Unit
+    onDeleteMeal: (Int, String) -> Unit,
+    onOpenCameraTab: () -> Unit
 ) {
     val activeDay = uiState.activeDayPlan
     var showAddDialog by remember { mutableStateOf(false) }
@@ -68,24 +71,29 @@ fun DietPlanScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "جدول النظام الغذائي",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "اضغط لإنجاز الوجبة أو تبديلها ببديل مكافئ",
+                        text = "أنجز وجباتك، بدّلها، أو صوّر وجبتك بالذكاء الاصطناعي",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                FilledTonalButton(
-                    onClick = { showAddDialog = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("إضافة وجبة")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilledTonalIconButton(onClick = onOpenCameraTab) {
+                        Icon(Icons.Rounded.CameraAlt, contentDescription = "تصوير وجبة بالذكاء الاصطناعي")
+                    }
+                    FilledTonalButton(
+                        onClick = { showAddDialog = true },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text("إضافة")
+                    }
                 }
             }
         }
