@@ -123,6 +123,8 @@ class SehaFitViewModel(
     fun updateProfile(profile: UserProfile, regenerateMeals: Boolean) = repository.updateProfile(profile, regenerateMeals)
     fun logWeight(weightKg: Double, label: String = "اليوم") = repository.logWeight(weightKg, label)
     fun resetTodayCounters() = repository.resetTodayCounters()
+    fun updateThemePreset(preset: com.sehafit.app.model.AppThemePreset) = repository.updateThemePreset(preset)
+    fun updateAppearanceMode(mode: com.sehafit.app.model.ThemeAppearanceMode) = repository.updateAppearanceMode(mode)
 
     fun saveGeminiApiKey(apiKey: String) {
         repository.updateGeminiApiKey(apiKey)

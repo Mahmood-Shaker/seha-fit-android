@@ -56,4 +56,17 @@ class SehaFitRepositoryTest {
         assertEquals(FitnessGoal.GAIN_MUSCLE, repo.state.value.profile.goal)
         assertEquals(4, repo.state.value.weeklyPlan.first().meals.size)
     }
+
+    @Test
+    fun updateThemeAndAppearance_persistsAcrossReload() {
+        val storage = InMemorySehaFitStorage()
+        val repo = SehaFitRepository(storage)
+
+        repo.updateThemePreset(com.sehafit.app.model.AppThemePreset.ROYAL)
+        repo.updateAppearanceMode(com.sehafit.app.model.ThemeAppearanceMode.DARK)
+
+        val reloaded = SehaFitRepository(storage)
+        assertEquals(com.sehafit.app.model.AppThemePreset.ROYAL, reloaded.state.value.themePreset)
+        assertEquals(com.sehafit.app.model.ThemeAppearanceMode.DARK, reloaded.state.value.appearanceMode)
+    }
 }

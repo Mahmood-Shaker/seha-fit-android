@@ -76,6 +76,8 @@ fun SehaFitApp(viewModel: SehaFitViewModel) {
                         onOpenDietTab = { activeTab = SehaTab.DIET },
                         onOpenCameraTab = { activeTab = SehaTab.CAMERA },
                         onOpenBurnTab = { activeTab = SehaTab.BURN },
+                        onSelectThemePreset = viewModel::updateThemePreset,
+                        onSelectAppearanceMode = viewModel::updateAppearanceMode,
                         onResetToday = viewModel::resetTodayCounters
                     )
                     SehaTab.DIET -> DietPlanScreen(
@@ -105,7 +107,9 @@ fun SehaFitApp(viewModel: SehaFitViewModel) {
                     SehaTab.PROFILE -> ProfileProgressScreen(
                         uiState = uiState,
                         onSaveProfile = viewModel::updateProfile,
-                        onLogWeight = { w -> viewModel.logWeight(w) }
+                        onLogWeight = { w -> viewModel.logWeight(w) },
+                        onSelectThemePreset = viewModel::updateThemePreset,
+                        onSelectAppearanceMode = viewModel::updateAppearanceMode
                     )
                 }
             }

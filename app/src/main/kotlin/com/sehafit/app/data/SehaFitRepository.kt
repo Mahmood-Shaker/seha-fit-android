@@ -222,6 +222,18 @@ class SehaFitRepository(
         }
     }
 
+    fun updateThemePreset(preset: com.sehafit.app.model.AppThemePreset) {
+        mutate { current ->
+            current.copy(themePreset = preset)
+        }
+    }
+
+    fun updateAppearanceMode(mode: com.sehafit.app.model.ThemeAppearanceMode) {
+        mutate { current ->
+            current.copy(appearanceMode = mode)
+        }
+    }
+
     fun resetTodayCounters() {
         mutate { current ->
             val resetPlan = current.weeklyPlan.map { day ->

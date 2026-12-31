@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.LocalDrink
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Restaurant
@@ -37,6 +38,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +50,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sehafit.app.model.AppThemePreset
+import com.sehafit.app.model.ThemeAppearanceMode
 import com.sehafit.app.ui.SehaFitUiState
+import com.sehafit.app.ui.components.ThemePickerDialog
 import com.sehafit.app.ui.theme.BurnColor
 import com.sehafit.app.ui.theme.CarbsColor
 import com.sehafit.app.ui.theme.FatColor
@@ -61,11 +69,24 @@ fun DashboardScreen(
     onOpenDietTab: () -> Unit,
     onOpenCameraTab: () -> Unit,
     onOpenBurnTab: () -> Unit,
+    onSelectThemePreset: (AppThemePreset) -> Unit,
+    onSelectAppearanceMode: (ThemeAppearanceMode) -> Unit,
     onResetToday: () -> Unit
 ) {
     val profile = uiState.state.profile
     val targets = uiState.targets
     val nextMeal = uiState.activeDayPlan?.meals?.firstOrNull { !it.isCompleted }
+    var showThemeDialog by remember { mutableStateOf(false) }
+
+    if (showThemeDialog) {
+        ThemePickerDialog(
+            selectedPreset = uiState.state.themePreset,
+            selectedAppearance = uiState.state.appearanceMode,
+            onSelectPreset = onSelectThemePreset,
+            onSelectAppearance = onSelectAppearanceMode,
+            onDismiss = { showThemeDialog = false }
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -80,8 +101,8 @@ fun DashboardScreen(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "مرحباً ${profile.name}",
-                        style = MaterialTheme.typography.headlineSmall,
+                        text = "ضعفني • أهلاً ${profile.name}",
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -90,11 +111,19 @@ fun DashboardScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onResetToday) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "تصفير عدادات اليوم"
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    FilledTonalIconButton(onClick = { showThemeDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = "تغيير ثيم التطبيق"
+                        )
+                    }
+                    IconButton(onClick = onResetToday) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "تصفير عدادات اليوم"
+                        )
+                    }
                 }
             }
         }

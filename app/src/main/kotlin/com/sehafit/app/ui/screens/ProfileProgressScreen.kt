@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -21,6 +23,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,17 +43,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.sehafit.app.model.ActivityLevel
+import com.sehafit.app.model.AppThemePreset
 import com.sehafit.app.model.FitnessGoal
 import com.sehafit.app.model.Gender
+import com.sehafit.app.model.ThemeAppearanceMode
 import com.sehafit.app.model.UserProfile
 import com.sehafit.app.model.WeightEntry
 import com.sehafit.app.ui.SehaFitUiState
+import com.sehafit.app.ui.components.ThemeSelectorContent
 
 @Composable
 fun ProfileProgressScreen(
     uiState: SehaFitUiState,
     onSaveProfile: (UserProfile, Boolean) -> Unit,
-    onLogWeight: (Double) -> Unit
+    onLogWeight: (Double) -> Unit,
+    onSelectThemePreset: (AppThemePreset) -> Unit,
+    onSelectAppearanceMode: (ThemeAppearanceMode) -> Unit
 ) {
     val profile = uiState.state.profile
     val targets = uiState.targets
@@ -80,10 +88,46 @@ fun ProfileProgressScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "مؤشراتك الحيوية وتحديث خطة السعرات والوزن",
+                    text = "تخصيص ثيمات ضعفني، مؤشراتك الحيوية، وتحديث الخطة",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        // App Themes & Appearance Card
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "ثيمات ومظهر التطبيق",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    ThemeSelectorContent(
+                        selectedPreset = uiState.state.themePreset,
+                        selectedAppearance = uiState.state.appearanceMode,
+                        onSelectPreset = onSelectThemePreset,
+                        onSelectAppearance = onSelectAppearanceMode
+                    )
+                }
             }
         }
 

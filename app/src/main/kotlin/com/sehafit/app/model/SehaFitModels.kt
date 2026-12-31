@@ -91,6 +91,22 @@ data class WeightEntry(
 )
 
 @Serializable
+enum class AppThemePreset(val arabicLabel: String) {
+    EMERALD("الزمردي الحيوي"),
+    OCEAN("المحيط الأزرق"),
+    SUNSET("غروب الطاقة"),
+    ROYAL("البنفسجي الملكي"),
+    ROSE("الوردي الأنيق")
+}
+
+@Serializable
+enum class ThemeAppearanceMode(val arabicLabel: String) {
+    SYSTEM("تلقائي"),
+    LIGHT("فاتح"),
+    DARK("داكن")
+}
+
+@Serializable
 data class SehaFitState(
     val profile: UserProfile = UserProfile(),
     val weeklyPlan: List<DayMealPlan> = emptyList(),
@@ -99,7 +115,9 @@ data class SehaFitState(
     val steps: Int = 5400,
     val workouts: List<WorkoutLog> = emptyList(),
     val weightHistory: List<WeightEntry> = emptyList(),
-    val geminiApiKey: String = ""
+    val geminiApiKey: String = "",
+    val themePreset: AppThemePreset = AppThemePreset.EMERALD,
+    val appearanceMode: ThemeAppearanceMode = ThemeAppearanceMode.SYSTEM
 )
 
 data class NutritionTargets(
