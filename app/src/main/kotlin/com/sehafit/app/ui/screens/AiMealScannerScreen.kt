@@ -178,7 +178,7 @@ fun AiMealScannerScreen(
                     )
                     Text(
                         text = "كاميرا السعرات بالذكاء الاصطناعي",
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                 }

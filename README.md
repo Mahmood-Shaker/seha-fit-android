@@ -12,7 +12,7 @@
 
 ## تثبيت ملف APK على هاتف أندرويد
 1. حمّل أحدث نسخة مباشرة على هاتفك:
-   - **الإصدار v1.1.0 (مع كاميرا الذكاء الاصطناعي):** [seha-fit-v1.1.0-ai.apk](https://github.com/Mahmood-Shaker/seha-fit-android/raw/main/releases/seha-fit-v1.1.0-ai.apk)
+   - **الإصدار v1.1.1 (اكتشاف تلقائي لنماذج Gemini 2026 + كاميرا السعرات):** [seha-fit-v1.1.1-ai.apk](https://github.com/Mahmood-Shaker/seha-fit-android/raw/main/releases/seha-fit-v1.1.1-ai.apk)
 2. افتح الملف وفعّل خيار **التثبيت من مصادر غير معروفة** إذا طلب النظام ذلك.
 3. لتفعيل تحليل الصور بالذكاء الاصطناعي: افتح تبويب **الكاميرا** وأدخل مفتاح **Gemini API** المجاني من [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (يُحفظ محلياً على هاتفك فقط).
 

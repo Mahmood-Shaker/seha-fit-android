@@ -73,4 +73,28 @@ class AiMealAnalyzerTest {
         val outcome = AiMealAnalyzer.analyzeMealPhoto(byteArrayOf(1, 2, 3), "   ")
         assertTrue(outcome is MealAnalysisOutcome.Error)
     }
+
+    @Test
+    fun parseAvailableModelsResponse_filtersNonVisionAndRanksFlashFirst() {
+        val sampleResponse = """
+            {
+              "models": [
+                {"name": "models/gemini-embedding-001", "supportedGenerationMethods": ["embedContent"]},
+                {"name": "models/gemini-2.5-flash-tts", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-2.5-pro", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.7-flash", "supportedGenerationMethods": ["generateContent"]}
+              ]
+            }
+        """.trimIndent()
+
+        val models = AiMealAnalyzer.parseAvailableModelsResponse(sampleResponse)
+        assertEquals(listOf("gemini-3.5-flash-lite", "gemini-3.7-flash", "gemini-2.5-pro"), models)
+    }
+
+    @Test
+    fun extractErrorMessage_parsesStandardGoogleApiError() {
+        val err = """{"error": {"code": 404, "message": "models/gemini-2.0-flash is not found"}}"""
+        assertEquals("models/gemini-2.0-flash is not found", AiMealAnalyzer.extractErrorMessage(err))
+    }
 }

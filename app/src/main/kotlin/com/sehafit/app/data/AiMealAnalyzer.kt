@@ -4,9 +4,6 @@ import com.sehafit.app.model.MealAnalysisResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -22,7 +19,7 @@ import java.net.URLEncoder
 import java.util.Base64
 
 sealed interface MealAnalysisOutcome {
-    data class Success(val result: MealAnalysisResult) : MealAnalysisOutcome
+    data class Success(val result: MealAnalysisResult, val modelUsed: String = "") : MealAnalysisOutcome
     data class Error(val message: String) : MealAnalysisOutcome
 }
 
@@ -33,10 +30,35 @@ object AiMealAnalyzer {
         isLenient = true
     }
 
-    private val candidateModels = listOf(
-        "gemini-2.5-flash",
-        "gemini-2.0-flash"
+    // Active 2026 multimodal Flash / Lite models first; dynamic ListModels discovery handles any future changes.
+    private val defaultCandidateModels = listOf(
+        "gemini-flash-latest",
+        "gemini-3.5-flash-lite",
+        "gemini-3.7-flash",
+        "gemini-3.5-flash",
+        "gemini-helium",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash"
     )
+
+    private val excludedModelTokens = listOf(
+        "embedding",
+        "tts",
+        "imagen",
+        "veo",
+        "aqa",
+        "lyria",
+        "audio",
+        "live",
+        "robotics",
+        "computer-use",
+        "deep-research",
+        "nano-banana",
+        "image-generation"
+    )
+
+    @Volatile
+    private var cachedWorkingModel: String? = null
 
     private const val NUTRITION_PROMPT = """
 أنت خبير تغذية محترف. حلّل صورة الطعام المرفقة بدقة (بما في ذلك الأكلات العربية والعراقية والشرقية والوجبات السريعة والمنزلية).
@@ -77,42 +99,149 @@ object AiMealAnalyzer {
 
         val base64Image = Base64.getEncoder().encodeToString(imageJpegBytes)
         val requestBody = buildRequestBody(base64Image)
+        val encodedKey = URLEncoder.encode(cleanKey, "UTF-8")
+
+        // Build ordered model list: cached working model first, then dynamically discovered models on this key, then defaults.
+        val tried = LinkedHashSet<String>()
+        val initialQueue = ArrayList<String>().apply {
+            cachedWorkingModel?.let { add(it) }
+            addAll(defaultCandidateModels)
+        }
 
         var lastError = "تعذّر الاتصال بخدمة التحليل الذكي."
-        for (model in candidateModels) {
-            val encodedKey = URLEncoder.encode(cleanKey, "UTF-8")
+        var sawRateLimit = false
+
+        fun tryModel(model: String): MealAnalysisOutcome? {
+            if (!tried.add(model)) return null
             val endpoint =
                 "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$encodedKey"
-            val response = postJson(endpoint, requestBody)
-            when (response.httpCode) {
+            val response = requestJson("POST", endpoint, requestBody)
+            return when (response.httpCode) {
                 in 200..299 -> {
-                    return@withContext parseGeminiEnvelope(response.body)
+                    when (val parsed = parseGeminiEnvelope(response.body)) {
+                        is MealAnalysisOutcome.Success -> {
+                            cachedWorkingModel = model
+                            parsed.copy(modelUsed = model)
+                        }
+                        is MealAnalysisOutcome.Error -> parsed
+                    }
                 }
-                400, 401, 403 -> {
-                    return@withContext MealAnalysisOutcome.Error(
-                        "مفتاح Gemini API غير صالح أو لا يملك الصلاحية المطلوبة (HTTP ${response.httpCode}). تحقق من المفتاح في الإعدادات."
+                401 -> {
+                    MealAnalysisOutcome.Error(
+                        "مفتاح Gemini API غير صالح (HTTP 401). تأكد من نسخ المفتاح كاملاً بدون مسافات."
                     )
                 }
-                429 -> {
-                    return@withContext MealAnalysisOutcome.Error(
-                        "تم تجاوز حد الطلبات المؤقت لمفتاح Gemini API. انتظر دقيقة ثم حاول مجدداً."
-                    )
+                400, 403 -> {
+                    val serverMsg = extractErrorMessage(response.body)
+                    if (serverMsg.contains("API key", ignoreCase = true) ||
+                        serverMsg.contains("API_KEY_INVALID", ignoreCase = true)
+                    ) {
+                        MealAnalysisOutcome.Error(
+                            "مفتاح Gemini API غير صالح أو مقيّد. تحقق من المفتاح في Google AI Studio."
+                        )
+                    } else {
+                        // Some models restrict specific keys/params; keep trying other models.
+                        lastError = if (serverMsg.isNotBlank()) serverMsg else "تم رفض الطلب من النموذج $model (HTTP ${response.httpCode})."
+                        null
+                    }
                 }
                 404 -> {
-                    lastError = "النموذج $model غير متاح، جارٍ تجربة بديل..."
-                    continue
+                    val serverMsg = extractErrorMessage(response.body)
+                    lastError = if (serverMsg.isNotBlank()) serverMsg else "النموذج $model غير متاح لهذا المفتاح."
+                    null
+                }
+                429 -> {
+                    sawRateLimit = true
+                    lastError = "تم تجاوز الحصة المجانية المؤقتة للنموذج $model."
+                    null
                 }
                 -1 -> {
-                    return@withContext MealAnalysisOutcome.Error(
+                    MealAnalysisOutcome.Error(
                         "تعذّر الاتصال بالإنترنت. تأكد من اتصالك بالشبكة ثم أعد المحاولة."
                     )
                 }
                 else -> {
-                    lastError = "حدث خطأ من الخادم (HTTP ${response.httpCode}). حاول مرة أخرى."
+                    val serverMsg = extractErrorMessage(response.body)
+                    lastError = if (serverMsg.isNotBlank()) serverMsg else "حدث خطأ من الخادم (HTTP ${response.httpCode})."
+                    null
                 }
             }
         }
-        MealAnalysisOutcome.Error(lastError)
+
+        // Phase 1: Try cached model + active defaults
+        for (model in initialQueue) {
+            val outcome = tryModel(model)
+            if (outcome != null) return@withContext outcome
+        }
+
+        // Phase 2: Dynamically discover available generateContent models for this exact API key
+        val discoveredModels = fetchAvailableModels(encodedKey)
+        for (model in discoveredModels) {
+            val outcome = tryModel(model)
+            if (outcome != null) return@withContext outcome
+        }
+
+        if (sawRateLimit) {
+            MealAnalysisOutcome.Error(
+                "تم تجاوز حد الطلبات المؤقت لمفتاح Gemini API. انتظر دقيقة واحدة ثم اضغط إعادة المحاولة."
+            )
+        } else {
+            MealAnalysisOutcome.Error(
+                "تعذّر العثور على نموذج متاح لمفتاحك حالياً. التفاصيل: $lastError"
+            )
+        }
+    }
+
+    private fun fetchAvailableModels(encodedKey: String): List<String> {
+        val listEndpoint = "https://generativelanguage.googleapis.com/v1beta/models?key=$encodedKey&pageSize=100"
+        val response = requestJson("GET", listEndpoint, null)
+        if (response.httpCode !in 200..299) return emptyList()
+        return parseAvailableModelsResponse(response.body)
+    }
+
+    internal fun parseAvailableModelsResponse(rawResponse: String): List<String> {
+        return runCatching {
+            val root = json.parseToJsonElement(rawResponse).jsonObject
+            val models = root["models"]?.jsonArray ?: return emptyList()
+            models.mapNotNull { elem ->
+                val obj = elem.jsonObject
+                val rawName = obj["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                val modelId = rawName.removePrefix("models/")
+                val methods = obj["supportedGenerationMethods"]?.jsonArray
+                    ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+                    .orEmpty()
+                val supportsGenerate = "generateContent" in methods
+                val lower = modelId.lowercase()
+                val isGemini = lower.startsWith("gemini-")
+                val isExcluded = excludedModelTokens.any { token -> lower.contains(token) }
+                if (supportsGenerate && isGemini && !isExcluded) modelId else null
+            }.sortedByDescending { modelId -> scoreModelPriority(modelId) }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun scoreModelPriority(modelId: String): Int {
+        val lower = modelId.lowercase()
+        var score = 0
+        if (lower.contains("flash-lite")) score += 50
+        else if (lower.contains("flash")) score += 45
+        else if (lower.contains("helium")) score += 40
+        else if (lower.contains("pro")) score += 20
+
+        if (lower.contains("latest")) score += 15
+        if (lower.contains("gemini-3.7") || lower.contains("gemini-3.6") || lower.contains("gemini-3.5")) score += 25
+        else if (lower.contains("gemini-4")) score += 22
+        else if (lower.contains("gemini-3")) score += 18
+        else if (lower.contains("gemini-2.5")) score += 10
+
+        if (lower.contains("preview") || lower.contains("exp")) score -= 5
+        return score
+    }
+
+    internal fun extractErrorMessage(rawErrorBody: String): String {
+        return runCatching {
+            val root = json.parseToJsonElement(rawErrorBody).jsonObject
+            root["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull.orEmpty()
+        }.getOrDefault("")
     }
 
     internal fun buildRequestBody(base64Image: String): String {
@@ -196,19 +325,24 @@ object AiMealAnalyzer {
 
     private data class HttpResponse(val httpCode: Int, val body: String)
 
-    private fun postJson(endpoint: String, body: String): HttpResponse {
+    private fun requestJson(method: String, endpoint: String, body: String?): HttpResponse {
         var connection: HttpURLConnection? = null
         return try {
             val url = URL(endpoint)
             connection = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
+                requestMethod = method
                 connectTimeout = 20_000
                 readTimeout = 35_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                setRequestProperty("Accept", "application/json")
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                }
             }
-            connection.outputStream.use { os ->
-                os.write(body.toByteArray(Charsets.UTF_8))
+            if (body != null) {
+                connection.outputStream.use { os ->
+                    os.write(body.toByteArray(Charsets.UTF_8))
+                }
             }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
