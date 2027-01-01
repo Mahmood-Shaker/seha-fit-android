@@ -117,7 +117,8 @@ data class SehaFitState(
     val weightHistory: List<WeightEntry> = emptyList(),
     val geminiApiKey: String = "",
     val themePreset: AppThemePreset = AppThemePreset.EMERALD,
-    val appearanceMode: ThemeAppearanceMode = ThemeAppearanceMode.SYSTEM
+    val appearanceMode: ThemeAppearanceMode = ThemeAppearanceMode.SYSTEM,
+    val completedPilatesExerciseIds: Set<String> = emptySet()
 )
 
 data class NutritionTargets(

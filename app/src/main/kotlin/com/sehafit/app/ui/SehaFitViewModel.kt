@@ -39,7 +39,8 @@ data class SehaFitUiState(
     val totalBurnedCalories: Int,
     val netCalories: Int,
     val remainingCalories: Int,
-    val activityOptions: List<ActivityOption>
+    val activityOptions: List<ActivityOption>,
+    val pilatesCourses: List<com.sehafit.app.domain.PilatesCourse>
 )
 
 data class AiScannerUiState(
@@ -54,6 +55,7 @@ class SehaFitViewModel(
 ) : ViewModel() {
 
     private val activityOptions = NutritionCalculator.defaultActivityOptions()
+    private val pilatesCourses = com.sehafit.app.domain.PilatesCoursesCatalog.allCourses()
 
     val uiState: StateFlow<SehaFitUiState> = repository.state
         .map { current -> buildUiState(current) }
@@ -98,7 +100,8 @@ class SehaFitViewModel(
             totalBurnedCalories = totalBurned,
             netCalories = net,
             remainingCalories = remaining,
-            activityOptions = activityOptions
+            activityOptions = activityOptions,
+            pilatesCourses = pilatesCourses
         )
     }
 
@@ -125,6 +128,9 @@ class SehaFitViewModel(
     fun resetTodayCounters() = repository.resetTodayCounters()
     fun updateThemePreset(preset: com.sehafit.app.model.AppThemePreset) = repository.updateThemePreset(preset)
     fun updateAppearanceMode(mode: com.sehafit.app.model.ThemeAppearanceMode) = repository.updateAppearanceMode(mode)
+    fun togglePilatesExercise(exercise: com.sehafit.app.domain.PilatesExercise) = repository.togglePilatesExercise(exercise)
+    fun logPilatesCourseSession(course: com.sehafit.app.domain.PilatesCourse) = repository.logPilatesCourseSession(course)
+    fun resetPilatesCourseProgress(course: com.sehafit.app.domain.PilatesCourse) = repository.resetPilatesCourseProgress(course)
 
     fun saveGeminiApiKey(apiKey: String) {
         repository.updateGeminiApiKey(apiKey)

@@ -234,6 +234,74 @@ class SehaFitRepository(
         }
     }
 
+    fun togglePilatesExercise(
+        exercise: com.sehafit.app.domain.PilatesExercise,
+        logBurnWhenCompleting: Boolean = true
+    ) {
+        mutate { current ->
+            val alreadyDone = exercise.id in current.completedPilatesExerciseIds
+            val updatedSet = if (alreadyDone) {
+                current.completedPilatesExerciseIds - exercise.id
+            } else {
+                current.completedPilatesExerciseIds + exercise.id
+            }
+            val updatedWorkouts = if (!alreadyDone && logBurnWhenCompleting) {
+                val burned = NutritionCalculator.calculateBurnedCalories(
+                    met = exercise.met,
+                    weightKg = current.profile.weightKg,
+                    durationMinutes = exercise.estimatedMinutes
+                )
+                val log = WorkoutLog(
+                    id = "pilates_${UUID.randomUUID()}",
+                    activityName = "بيلاتس: ${exercise.title}",
+                    durationMinutes = exercise.estimatedMinutes,
+                    caloriesBurned = burned,
+                    met = exercise.met
+                )
+                listOf(log) + current.workouts
+            } else {
+                current.workouts
+            }
+            current.copy(
+                completedPilatesExerciseIds = updatedSet,
+                workouts = updatedWorkouts
+            )
+        }
+    }
+
+    fun logPilatesCourseSession(course: com.sehafit.app.domain.PilatesCourse) {
+        mutate { current ->
+            val totalMinutes = course.exercises.sumOf { it.estimatedMinutes }.coerceAtLeast(10)
+            val totalBurned = course.exercises.sumOf { ex ->
+                NutritionCalculator.calculateBurnedCalories(
+                    met = ex.met,
+                    weightKg = current.profile.weightKg,
+                    durationMinutes = ex.estimatedMinutes
+                )
+            }
+            val avgMet = ((course.exercises.map { it.met }.average()) * 10.0).toInt() / 10.0
+            val log = WorkoutLog(
+                id = "course_${UUID.randomUUID()}",
+                activityName = "كورس بيلاتس م${course.levelNumber}: ${course.title}",
+                durationMinutes = totalMinutes,
+                caloriesBurned = totalBurned,
+                met = avgMet
+            )
+            current.copy(
+                completedPilatesExerciseIds = current.completedPilatesExerciseIds + course.exercises.map { it.id },
+                workouts = listOf(log) + current.workouts
+            )
+        }
+    }
+
+    fun resetPilatesCourseProgress(course: com.sehafit.app.domain.PilatesCourse) {
+        mutate { current ->
+            current.copy(
+                completedPilatesExerciseIds = current.completedPilatesExerciseIds - course.exercises.map { it.id }.toSet()
+            )
+        }
+    }
+
     fun resetTodayCounters() {
         mutate { current ->
             val resetPlan = current.weeklyPlan.map { day ->

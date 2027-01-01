@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -68,6 +69,7 @@ fun DashboardScreen(
     onCompleteMeal: (Int, String) -> Unit,
     onOpenDietTab: () -> Unit,
     onOpenCameraTab: () -> Unit,
+    onOpenPilatesTab: () -> Unit,
     onOpenBurnTab: () -> Unit,
     onSelectThemePreset: (AppThemePreset) -> Unit,
     onSelectAppearanceMode: (ThemeAppearanceMode) -> Unit,
@@ -368,6 +370,51 @@ fun DashboardScreen(
                     }
                     Button(onClick = onOpenCameraTab) {
                         Text("صوّر الآن")
+                    }
+                }
+            }
+        }
+
+        // Pilates & Diastasis Core Courses Card
+        item {
+            val totalPilates = uiState.pilatesCourses.sumOf { it.exercises.size }.coerceAtLeast(1)
+            val donePilates = uiState.pilatesCourses.sumOf { c ->
+                c.exercises.count { it.id in uiState.state.completedPilatesExerciseIds }
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(
+                                imageVector = Icons.Rounded.SelfImprovement,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            Text(
+                                text = "كورسات البيلاتس والانفصال العضلي",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                        Text(
+                            text = "4 مستويات مخصصة لأجهزتك المنزلية • التقدم: $donePilates / $totalPilates تمرين",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.88f)
+                        )
+                    }
+                    FilledTonalButton(onClick = onOpenPilatesTab) {
+                        Text("ابدأ")
                     }
                 }
             }

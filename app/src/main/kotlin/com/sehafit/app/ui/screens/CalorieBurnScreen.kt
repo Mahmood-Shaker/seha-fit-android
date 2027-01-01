@@ -25,19 +25,26 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sehafit.app.domain.NutritionCalculator
+import com.sehafit.app.domain.PilatesCourse
+import com.sehafit.app.domain.PilatesExercise
 import com.sehafit.app.model.ActivityOption
 import com.sehafit.app.ui.SehaFitUiState
 import com.sehafit.app.ui.theme.BurnColor
@@ -46,10 +53,44 @@ import kotlin.math.roundToInt
 @Composable
 fun CalorieBurnScreen(
     uiState: SehaFitUiState,
+    initialSection: Int = 0,
     onLogWorkout: (ActivityOption, Int) -> Unit,
-    onDeleteWorkout: (String) -> Unit
+    onDeleteWorkout: (String) -> Unit,
+    onTogglePilatesExercise: (PilatesExercise) -> Unit,
+    onLogPilatesCourse: (PilatesCourse) -> Unit,
+    onResetPilatesCourse: (PilatesCourse) -> Unit
 ) {
-    val activities = uiState.activityOptions
+    var activeSection by rememberSaveable(initialSection) { mutableIntStateOf(initialSection) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            SegmentedButton(
+                selected = activeSection == 0,
+                onClick = { activeSection = 0 },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                label = { Text("كورسات البيلاتس والكور") }
+            )
+            SegmentedButton(
+                selected = activeSection == 1,
+                onClick = { activeSection = 1 },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                label = { Text("حاسبة الحرق والتمارين") }
+            )
+        }
+
+        if (activeSection == 0) {
+            PilatesCoursesContent(
+                uiState = uiState,
+                onToggleExercise = onTogglePilatesExercise,
+                onLogFullCourseSession = onLogPilatesCourse,
+                onResetCourse = onResetPilatesCourse
+            )
+        } else {
+            val activities = uiState.activityOptions
     var selectedActivity by remember(activities) { mutableStateOf(activities.first()) }
     var durationSlider by remember { mutableFloatStateOf(30f) }
     val durationMinutes = (durationSlider / 5f).roundToInt() * 5
@@ -314,6 +355,8 @@ fun CalorieBurnScreen(
                     Text("• حافظ على كفاية البروتين في جدولك لحماية العضلات ورفع الشبع.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("• النوم 7–8 ساعات وشرب 2.5 لتر ماء يدعمان معدل الأيض ويقللان الجوع.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+        }
             }
         }
     }
